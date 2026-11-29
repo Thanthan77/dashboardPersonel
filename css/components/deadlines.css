@@ -1,0 +1,163 @@
+/* Styles pour la section Échéances */
+
+#tasks-widget {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  min-height: 0;
+  color: var(--text-primary, #f4f4f5);
+}
+
+#tasks-widget .card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+  flex-shrink: 0;
+}
+
+#tasks-widget .card-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-primary, #f4f4f5);
+}
+
+#tasks-widget .card-subtitle {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary, #a1a1aa);
+}
+
+#tasks-widget .card-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+#tasks-widget .deadlines-list,
+#tasks-widget .deadlines-list li {
+  list-style: none !important;
+  list-style-type: none !important;
+}
+
+#tasks-widget .deadlines-list {
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+  max-height: 180px;
+  overflow-y: auto;
+  flex-grow: 1;
+  padding-right: 0.25rem;
+}
+
+#tasks-widget .deadlines-empty {
+  color: var(--text-secondary, #a1a1aa);
+  text-align: center;
+  padding: 0.85rem 0;
+  font-size: 0.85rem;
+}
+
+#tasks-widget .deadline-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  background-color: var(--bg-color, #121214);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+#tasks-widget .deadline-item:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+#tasks-widget .deadline-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  flex: 1;
+  cursor: pointer;
+}
+
+#tasks-widget .deadline-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background-color: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  position: relative;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+#tasks-widget .deadline-checkbox:checked {
+  background-color: var(--accent-color, #6366f1);
+  border-color: var(--accent-color, #6366f1);
+}
+
+#tasks-widget .deadline-checkbox:checked::after {
+  content: "✓";
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -52%);
+}
+
+#tasks-widget .deadline-text {
+  color: var(--text-primary, #f4f4f5);
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+#tasks-widget .deadline-item.completed {
+  opacity: 0.6;
+}
+
+#tasks-widget .deadline-item.completed .deadline-text {
+  text-decoration: line-through;
+  color: var(--text-secondary, #a1a1aa);
+}
+
+#tasks-widget .deadline-date {
+  color: var(--text-secondary, #d4d4d8);
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 0.2rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#tasks-widget .deadline-date.is-urgent {
+  color: #fca5a5;
+  background-color: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+#tasks-widget .deadline-date.is-soon {
+  color: #fde68a;
+  background-color: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.28);
+}
