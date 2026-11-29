@@ -45,10 +45,23 @@ async function updateDeadlineCompleted(id, isDone) {
   return true;
 }
 
+function parseLocalDate(rawDate) {
+  if (typeof rawDate === "string") {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(rawDate.trim());
+    if (match) {
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      return new Date(year, month - 1, day);
+    }
+  }
+  return new Date(rawDate);
+}
+
 function getDueMeta(rawDate) {
   if (!rawDate) return { label: "Sans date", urgency: "" };
 
-  const target = new Date(rawDate);
+  const target = parseLocalDate(rawDate);
   if (Number.isNaN(target.getTime())) return { label: String(rawDate), urgency: "" };
 
   const now = new Date();
