@@ -58,11 +58,19 @@ function parseLocalDate(rawDate) {
   return new Date(rawDate);
 }
 
-function getDueMeta(rawDate) {
-  if (!rawDate) return { label: "Sans date", urgency: "" };
+function getDueMeta(rawDate, isDone = false) {
+  if (isDone) {
+    return { label: "Complété", urgency: "is-done" };
+  }
+
+  if (!rawDate) {
+    return { label: "En cours", urgency: "is-progress" };
+  }
 
   const target = parseLocalDate(rawDate);
-  if (Number.isNaN(target.getTime())) return { label: String(rawDate), urgency: "" };
+  if (Number.isNaN(target.getTime())) {
+    return { label: "En cours", urgency: "is-progress" };
+  }
 
   const now = new Date();
   const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -74,11 +82,11 @@ function getDueMeta(rawDate) {
     month: "short"
   });
 
-  if (diffDays < 0) return { label: `${formatted} · En retard`, urgency: "is-urgent" };
-  if (diffDays === 0) return { label: `${formatted} · Aujourd'hui`, urgency: "is-urgent" };
+  if (diffDays < 0) return { label: `${formatted} · En cours`, urgency: "is-progress" };
+  if (diffDays === 0) return { label: `${formatted} · Aujourd'hui`, urgency: "is-soon" };
   if (diffDays === 1) return { label: `${formatted} · Demain`, urgency: "is-soon" };
   if (diffDays <= 3) return { label: `${formatted} · J-${diffDays}`, urgency: "is-soon" };
-  return { label: `${formatted} · J-${diffDays}`, urgency: "" };
+  return { label: `${formatted} · J-${diffDays}`, urgency: "is-progress" };
 }
 
 function renderLoading(widget) {
@@ -103,7 +111,7 @@ function renderDeadlinesWidget(widget, deadlines) {
     : deadlines.map((item) => {
         const done = Boolean(item.is_done);
         const label = item.title ?? item.text ?? "Échéance sans titre";
-        const due = getDueMeta(item.due_date ?? item.deadline_at);
+        const due = getDueMeta(item.due_date ?? item.deadline_at, done);
 
         return `
           <li class="deadline-item ${done ? "completed" : ""}" data-id="${item.id}">
@@ -140,6 +148,7 @@ function attachDeadlineEvents(widget, deadlines) {
   widget.querySelectorAll(".deadline-item").forEach((li) => {
     const id = li.dataset.id;
     const checkbox = li.querySelector(".deadline-checkbox");
+    const dateBadge = li.querySelector(".deadline-date");
     const current = deadlines.find((d) => String(d.id) === String(id));
     if (!checkbox || !current) return;
 
@@ -157,6 +166,12 @@ function attachDeadlineEvents(widget, deadlines) {
 
       current.is_done = nextState;
       li.classList.toggle("completed", nextState);
+
+      if (dateBadge) {
+        const nextDue = getDueMeta(current.due_date ?? current.deadline_at, nextState);
+        dateBadge.textContent = nextDue.label;
+        dateBadge.className = `deadline-date ${nextDue.urgency}`;
+      }
 
       const updatedCompleted = deadlines.filter((d) => Boolean(d.is_done)).length;
       const subtitle = widget.querySelector(".card-subtitle");
