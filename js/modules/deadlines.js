@@ -20,6 +20,7 @@ async function fetchDeadlines() {
     .from(DEADLINES_TABLE)
     .select("*")
     .eq("profile_id", STUDYQUEST_USER_ID)
+    .eq("is_done", false)
     .order("due_date", { ascending: true, nullsFirst: false });
 
   if (error) {
@@ -104,22 +105,21 @@ function renderLoading(widget) {
 }
 
 function renderDeadlinesWidget(widget, deadlines) {
-  const completedCount = deadlines.filter((d) => Boolean(d.is_done)).length;
+  const activeDeadlines = deadlines.filter((d) => !Boolean(d.is_done));
 
-  const listHtml = deadlines.length === 0
-    ? `<li class="deadlines-empty">Aucune échéance trouvée</li>`
-    : deadlines.map((item) => {
+  const listHtml = activeDeadlines.length === 0
+    ? `<li class="deadlines-empty">Aucune échéance en cours</li>`
+    : activeDeadlines.map((item) => {
         const done = Boolean(item.is_done);
         const label = item.title ?? item.text ?? "Échéance sans titre";
         const due = getDueMeta(item.due_date ?? item.deadline_at, done);
 
         return `
-          <li class="deadline-item ${done ? "completed" : ""}" data-id="${item.id}">
+          <li class="deadline-item" data-id="${item.id}">
             <label class="deadline-left">
               <input
                 type="checkbox"
                 class="deadline-checkbox"
-                ${done ? "checked" : ""}
               />
               <span class="deadline-text">${label}</span>
             </label>
@@ -132,7 +132,7 @@ function renderDeadlinesWidget(widget, deadlines) {
     <div class="card-header">
       <div>
         <h2 class="card-title">ÉCHÉANCES</h2>
-        <span class="card-subtitle">${completedCount} / ${deadlines.length} complétée(s)</span>
+        <span class="card-subtitle">${activeDeadlines.length} restante(s)</span>
       </div>
     </div>
 
@@ -141,42 +141,44 @@ function renderDeadlinesWidget(widget, deadlines) {
     </div>
   `;
 
-  attachDeadlineEvents(widget, deadlines);
+  attachDeadlineEvents(widget, activeDeadlines);
 }
 
-function attachDeadlineEvents(widget, deadlines) {
+function attachDeadlineEvents(widget, activeDeadlines) {
+  const list = widget.querySelector(".deadlines-list");
+  const subtitle = widget.querySelector(".card-subtitle");
+
   widget.querySelectorAll(".deadline-item").forEach((li) => {
     const id = li.dataset.id;
     const checkbox = li.querySelector(".deadline-checkbox");
-    const dateBadge = li.querySelector(".deadline-date");
-    const current = deadlines.find((d) => String(d.id) === String(id));
-    if (!checkbox || !current) return;
+    const index = activeDeadlines.findIndex((d) => String(d.id) === String(id));
+    if (!checkbox || index === -1) return;
 
     checkbox.addEventListener("change", async () => {
-      const nextState = Boolean(checkbox.checked);
-      checkbox.disabled = true;
+      if (!checkbox.checked) return;
 
-      const ok = await updateDeadlineCompleted(id, nextState);
-      checkbox.disabled = false;
+      checkbox.disabled = true;
+      const ok = await updateDeadlineCompleted(id, true);
 
       if (!ok) {
-        checkbox.checked = !nextState;
+        checkbox.disabled = false;
+        checkbox.checked = false;
         return;
       }
 
-      current.is_done = nextState;
-      li.classList.toggle("completed", nextState);
-
-      if (dateBadge) {
-        const nextDue = getDueMeta(current.due_date ?? current.deadline_at, nextState);
-        dateBadge.textContent = nextDue.label;
-        dateBadge.className = `deadline-date ${nextDue.urgency}`;
+      const currentIndex = activeDeadlines.findIndex((d) => String(d.id) === String(id));
+      if (currentIndex !== -1) {
+        activeDeadlines.splice(currentIndex, 1);
       }
 
-      const updatedCompleted = deadlines.filter((d) => Boolean(d.is_done)).length;
-      const subtitle = widget.querySelector(".card-subtitle");
+      li.remove();
+
       if (subtitle) {
-        subtitle.textContent = `${updatedCompleted} / ${deadlines.length} complétée(s)`;
+        subtitle.textContent = `${activeDeadlines.length} restante(s)`;
+      }
+
+      if (list && activeDeadlines.length === 0) {
+        list.innerHTML = `<li class="deadlines-empty">Aucune échéance en cours</li>`;
       }
     });
   });
