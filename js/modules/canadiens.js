@@ -1,32 +1,78 @@
 // URL du proxy Cloudflare Workers
 const PROXY_URL = "https://proxy12.ethanqc-chea.workers.dev/?url=";
 
+// Clé de cache localStorage (par saison)
+const CACHE_PREFIX = "canadiens_schedule_";
+
 // Helper Fetch JSON
 async function getJson(url) {
   try {
     const response = await fetch(url);
-    return await response.json();
+    const text = await response.text();
+
+    if (!response.ok) {
+      console.error(`Erreur HTTP ${response.status}:`, text.slice(0, 200));
+      return null;
+    }
+
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      console.error("Réponse reçue (pas du JSON) :", text.slice(0, 200));
+      return null;
+    }
   } catch (e) {
     console.error("Erreur fetch :", e);
     return null;
   }
 }
 
-// Récupération des données NHL des Canadiens
-async function getMatchsCanadiens() {
-  const team = "MTL";
+function getCurrentSeasonId() {
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth() + 1;
-
   const seasonStart = month >= 9 ? year : year - 1;
-  const seasonEnd = seasonStart + 1;
-  const seasonId = `${seasonStart}${seasonEnd}`;
+  return `${seasonStart}${seasonStart + 1}`;
+}
 
-  const apiUrl = `${PROXY_URL}https://api-web.nhle.com/v1/club-schedule-season/${team}/${seasonId}`;
+function readCache(cacheKey) {
+  try {
+    const raw = localStorage.getItem(cacheKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed?.futurs_par_mois ? parsed : null;
+  } catch (e) {
+    console.warn("Lecture cache localStorage impossible :", e);
+    return null;
+  }
+}
+
+function writeCache(cacheKey, data) {
+  try {
+    localStorage.setItem(cacheKey, JSON.stringify(data));
+  } catch (e) {
+    console.warn("Écriture cache localStorage impossible :", e);
+  }
+}
+
+// Récupération des données NHL des Canadiens (1 appel puis localStorage)
+async function getMatchsCanadiens({ forceRefresh = false } = {}) {
+  const team = "MTL";
+  const seasonId = getCurrentSeasonId();
+  const cacheKey = `${CACHE_PREFIX}${seasonId}`;
+
+  if (!forceRefresh) {
+    const cached = readCache(cacheKey);
+    if (cached) return cached;
+  }
+
+  const targetUrl = `https://api-web.nhle.com/v1/club-schedule-season/${team}/${seasonId}`;
+  const apiUrl = `${PROXY_URL}${encodeURIComponent(targetUrl)}`;
   const data = await getJson(apiUrl);
 
-  if (!data?.games) return null;
+  if (!data?.games) {
+    return readCache(cacheKey);
+  }
 
   const frenchMonths = {
     "09": "Septembre", "10": "Octobre", "11": "Novembre", "12": "Décembre",
@@ -72,6 +118,7 @@ async function getMatchsCanadiens() {
     result.futurs_par_mois[monthName].push(formattedFuture);
   }
 
+  writeCache(cacheKey, result);
   return result;
 }
 
@@ -98,23 +145,24 @@ function getCountdownText(startTimeUtc) {
 }
 
 // Fonction exportée principale
-export async function initCanadiens() {
+export async function initCanadiens(options = {}) {
   const canadiensCard = document.getElementById("canadiens-widget");
   if (!canadiensCard) return;
 
-  // État de chargement initial
   renderLoading(canadiensCard);
 
   try {
-    const data = await getMatchsCanadiens();
+    const data = await getMatchsCanadiens(options);
 
     if (!data || !data.futurs_par_mois) {
       renderNoMatch(canadiensCard);
       return;
     }
 
+    const now = Date.now();
     const allFutureMatches = Object.values(data.futurs_par_mois)
       .flat()
+      .filter((m) => new Date(m.StartTimeUTC).getTime() >= now - 3 * 60 * 60 * 1000)
       .sort((a, b) => new Date(a.StartTimeUTC) - new Date(b.StartTimeUTC));
 
     if (allFutureMatches.length === 0) {
@@ -136,7 +184,6 @@ export async function initCanadiens() {
 
     const countdown = getCountdownText(match.StartTimeUTC);
 
-    // Rendu HTML sans styles inlinés
     canadiensCard.innerHTML = `
       <div class="card-header">
         <h2 class="card-title">CANADIENS DE MONTRÉAL</h2>
@@ -152,7 +199,6 @@ export async function initCanadiens() {
         <p class="match-countdown">${countdown}</p>
       </div>
     `;
-
   } catch (error) {
     console.error("Erreur initCanadiens :", error);
     renderNoMatch(canadiensCard);
