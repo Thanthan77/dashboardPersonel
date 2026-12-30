@@ -2,7 +2,7 @@
 
 DashboardPersonnel est un tableau de bord quotidien interactif regroupant l’ensemble de mes informations et outils essentiels : la météo locale en direct, le suivi des échéances (synchronisé avec la base de données de StudyQuest), l'agenda intelligent avec catégorisation automatique, les raccourcis vers mes sites fréquemment utilisés, et le suivi en temps réel des Canadiens de Montréal. Le projet combine un frontend dynamique, des services proxy serverless et une connexion à une base de données cloud pour offrir une expérience rapide, fluide et structurée au quotidien. 
 
-## Aperçu du projet 
+## Aperçu du projet  
 
 DashboardPersonnel est une application web dynamique composée d’un **frontend HTML/CSS/JavaScript** qui interroge des API externes, se connecte à **Supabase** (base de données partagée avec StudyQuest) et s'appuie sur une infrastructure légère par **Cloudflare Workers**.
 
